@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Equipos en taller - Petulap</title>
+    <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="index.html">Petulap</a>
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link active" aria-current="page" href="index.html">Equipos</a></li>
+                <li class="nav-item"><a class="nav-link" href="consultas.php">Consultas</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container py-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+            <div>
+                <h1 class="h3 mb-0">Equipos en taller</h1>
+                <p class="text-secondary mb-0 small">Laptops recibidas para reparación: registro, edición y entrega.</p>
+            </div>
+            <button class="btn btn-primary" id="btnNuevo">Registrar equipo</button>
+        </div>
+
+        <form id="filtros" class="row g-2 mb-3">
+            <div class="col-sm-5 col-md-4">
+                <input type="search" id="buscar" class="form-control" placeholder="Serie o DNI del cliente">
+            </div>
+            <div class="col-sm-4 col-md-3">
+                <select id="filtroEstado" class="form-select">
+                    <option value="">Todos los estados</option>
+                    <option value="recibido">Recibido</option>
+                    <option value="diagnostico">En diagnóstico</option>
+                    <option value="reparacion">En reparación</option>
+                    <option value="listo">Listo para entregar</option>
+                    <option value="entregado">Entregado</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-outline-secondary" type="submit">Buscar</button>
+            </div>
+        </form>
+
+        <div id="aviso" class="alert d-none" role="status"></div>
+
+        <div class="table-responsive bg-white border rounded">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Ingreso</th>
+                        <th>Serie</th>
+                        <th>Equipo</th>
+                        <th>Cliente</th>
+                        <th>Falla</th>
+                        <th>Estado</th>
+                        <th class="text-end">Costo</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="tabla"></tbody>
+            </table>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-3">
+            <span class="text-secondary small" id="resumen"></span>
+            <div class="btn-group">
+                <button class="btn btn-sm btn-outline-secondary" id="anterior">Anterior</button>
+                <button class="btn btn-sm btn-outline-secondary" id="siguiente">Siguiente</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Formulario para crear y editar -->
+    <div class="modal fade" id="modalEquipo" tabindex="-1" aria-labelledby="tituloModal" aria-hidden="true">
+        <div class="modal-dialog">
+            <form class="modal-content" id="formEquipo" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="tituloModal">Registrar equipo</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="id">
+                    <div class="mb-3">
+                        <label for="dni" class="form-label">DNI del cliente</label>
+                        <div class="input-group">
+                            <input type="text" id="dni" class="form-control" maxlength="8" inputmode="numeric" required>
+                            <button class="btn btn-outline-secondary" type="button" id="btnCliente">Verificar</button>
+                        </div>
+                        <div class="form-text" id="nombreCliente">Ejemplo de DNI registrado: 52306682</div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label for="marca" class="form-label">Marca</label>
+                            <select id="marca" class="form-select" required></select>
+                        </div>
+                        <div class="col-6">
+                            <label for="serie" class="form-label">N.° de serie</label>
+                            <input type="text" id="serie" class="form-control" maxlength="20" required>
+                        </div>
+                        <div class="col-12">
+                            <label for="modelo" class="form-label">Modelo</label>
+                            <input type="text" id="modelo" class="form-control" maxlength="60" placeholder="Ej. Lenovo ThinkPad T480" required>
+                        </div>
+                        <div class="col-12">
+                            <label for="falla" class="form-label">Falla reportada</label>
+                            <input type="text" id="falla" class="form-control" maxlength="120" required>
+                        </div>
+                        <div class="col-7">
+                            <label for="estado" class="form-label">Estado</label>
+                            <select id="estado" class="form-select">
+                                <option value="recibido">Recibido</option>
+                                <option value="diagnostico">En diagnóstico</option>
+                                <option value="reparacion">En reparación</option>
+                                <option value="listo">Listo para entregar</option>
+                                <option value="entregado">Entregado</option>
+                            </select>
+                        </div>
+                        <div class="col-5">
+                            <label for="costo" class="form-label">Costo (S/)</label>
+                            <input type="number" id="costo" class="form-control" min="0" step="0.50" value="0">
+                        </div>
+                    </div>
+                    <div id="errorForm" class="alert alert-danger mt-3 mb-0 d-none"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmación antes de eliminar -->
+    <div class="modal fade" id="modalEliminar" tabindex="-1" aria-labelledby="tituloEliminar" aria-hidden="true">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="tituloEliminar">Eliminar equipo</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body" id="textoEliminar"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-danger" id="btnConfirmarEliminar">Sí, eliminar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

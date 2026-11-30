@@ -1,0 +1,111 @@
+--------------
+EXPLAIN
+SELECT e.id, e.serie, e.modelo, e.estado, c.nombres AS cliente, m.nombre AS marca
+FROM equipos e
+INNER JOIN clientes c ON c.id = e.cliente_id
+INNER JOIN marcas m   ON m.id = e.marca_id
+WHERE e.serie = 'SN060AFC8A'
+--------------
+
++------+-------------+-------+--------+---------------------------------------------------------+-------------------+---------+----------------------------+------+-----------------------+
+| id   | select_type | table | type   | possible_keys                                           | key               | key_len | ref                        | rows | Extra                 |
++------+-------------+-------+--------+---------------------------------------------------------+-------------------+---------+----------------------------+------+-----------------------+
+|    1 | SIMPLE      | e     | ref    | idx_equipos_cliente,idx_equipos_marca,idx_equipos_serie | idx_equipos_serie | 82      | const                      | 1    | Using index condition |
+|    1 | SIMPLE      | c     | eq_ref | PRIMARY                                                 | PRIMARY           | 4       | petumjvq_pa03.e.cliente_id | 1    |                       |
+|    1 | SIMPLE      | m     | eq_ref | PRIMARY                                                 | PRIMARY           | 4       | petumjvq_pa03.e.marca_id   | 1    |                       |
++------+-------------+-------+--------+---------------------------------------------------------+-------------------+---------+----------------------------+------+-----------------------+
+3 rows in set (0.001 sec)
+
+--------------
+ANALYZE
+SELECT e.id, e.serie, e.modelo, e.estado, c.nombres AS cliente, m.nombre AS marca
+FROM equipos e
+INNER JOIN clientes c ON c.id = e.cliente_id
+INNER JOIN marcas m   ON m.id = e.marca_id
+WHERE e.serie = 'SN060AFC8A'
+--------------
+
++------+-------------+-------+--------+---------------------------------------------------------+-------------------+---------+----------------------------+------+--------+----------+------------+-----------------------+
+| id   | select_type | table | type   | possible_keys                                           | key               | key_len | ref                        | rows | r_rows | filtered | r_filtered | Extra                 |
++------+-------------+-------+--------+---------------------------------------------------------+-------------------+---------+----------------------------+------+--------+----------+------------+-----------------------+
+|    1 | SIMPLE      | e     | ref    | idx_equipos_cliente,idx_equipos_marca,idx_equipos_serie | idx_equipos_serie | 82      | const                      | 1    | 1.00   |   100.00 |     100.00 | Using index condition |
+|    1 | SIMPLE      | c     | eq_ref | PRIMARY                                                 | PRIMARY           | 4       | petumjvq_pa03.e.cliente_id | 1    | 1.00   |   100.00 |     100.00 |                       |
+|    1 | SIMPLE      | m     | eq_ref | PRIMARY                                                 | PRIMARY           | 4       | petumjvq_pa03.e.marca_id   | 1    | 1.00   |   100.00 |     100.00 |                       |
++------+-------------+-------+--------+---------------------------------------------------------+-------------------+---------+----------------------------+------+--------+----------+------------+-----------------------+
+3 rows in set (0.000 sec)
+
+--------------
+EXPLAIN
+SELECT e.id, e.serie, e.modelo, e.falla, e.estado, e.fecha_ingreso, m.nombre AS marca
+FROM clientes c
+INNER JOIN equipos e ON e.cliente_id = c.id
+INNER JOIN marcas m  ON m.id = e.marca_id
+WHERE c.dni = '52306682'
+ORDER BY e.fecha_ingreso DESC
+--------------
+
++------+-------------+-------+--------+---------------------------------------+---------------------+---------+--------------------------+------+-----------------------------+
+| id   | select_type | table | type   | possible_keys                         | key                 | key_len | ref                      | rows | Extra                       |
++------+-------------+-------+--------+---------------------------------------+---------------------+---------+--------------------------+------+-----------------------------+
+|    1 | SIMPLE      | c     | const  | PRIMARY,uq_clientes_dni               | uq_clientes_dni     | 32      | const                    | 1    | Using index                 |
+|    1 | SIMPLE      | e     | ref    | idx_equipos_cliente,idx_equipos_marca | idx_equipos_cliente | 4       | const                    | 3    | Using where; Using filesort |
+|    1 | SIMPLE      | m     | eq_ref | PRIMARY                               | PRIMARY             | 4       | petumjvq_pa03.e.marca_id | 1    |                             |
++------+-------------+-------+--------+---------------------------------------+---------------------+---------+--------------------------+------+-----------------------------+
+3 rows in set (0.000 sec)
+
+--------------
+EXPLAIN
+SELECT e.id, e.serie, e.modelo, e.falla, e.fecha_ingreso, c.nombres AS cliente, m.nombre AS marca
+FROM equipos e
+INNER JOIN clientes c ON c.id = e.cliente_id
+INNER JOIN marcas m   ON m.id = e.marca_id
+WHERE e.estado = 'reparacion'
+ORDER BY e.fecha_ingreso DESC
+LIMIT 20
+--------------
+
++------+-------------+-------+--------+----------------------------------------------------------------+--------------------------+---------+----------------------------+------+-------------+
+| id   | select_type | table | type   | possible_keys                                                  | key                      | key_len | ref                        | rows | Extra       |
++------+-------------+-------+--------+----------------------------------------------------------------+--------------------------+---------+----------------------------+------+-------------+
+|    1 | SIMPLE      | e     | ref    | idx_equipos_cliente,idx_equipos_marca,idx_equipos_estado_fecha | idx_equipos_estado_fecha | 1       | const                      | 1500 | Using where |
+|    1 | SIMPLE      | c     | eq_ref | PRIMARY                                                        | PRIMARY                  | 4       | petumjvq_pa03.e.cliente_id | 1    |             |
+|    1 | SIMPLE      | m     | eq_ref | PRIMARY                                                        | PRIMARY                  | 4       | petumjvq_pa03.e.marca_id   | 1    |             |
++------+-------------+-------+--------+----------------------------------------------------------------+--------------------------+---------+----------------------------+------+-------------+
+3 rows in set (0.000 sec)
+
+--------------
+EXPLAIN
+SELECT m.nombre AS marca, COUNT(*) AS equipos, SUM(e.costo) AS total
+FROM equipos e
+INNER JOIN marcas m ON m.id = e.marca_id
+WHERE e.fecha_ingreso >= '2026-10-01' AND e.fecha_ingreso < '2026-11-01'
+GROUP BY m.nombre
+ORDER BY equipos DESC
+--------------
+
++------+-------------+-------+--------+-------------------------------------+-------------------+---------+--------------------------+------+--------------------------------------------------------+
+| id   | select_type | table | type   | possible_keys                       | key               | key_len | ref                      | rows | Extra                                                  |
++------+-------------+-------+--------+-------------------------------------+-------------------+---------+--------------------------+------+--------------------------------------------------------+
+|    1 | SIMPLE      | e     | range  | idx_equipos_marca,idx_equipos_fecha | idx_equipos_fecha | 5       | NULL                     | 448  | Using index condition; Using temporary; Using filesort |
+|    1 | SIMPLE      | m     | eq_ref | PRIMARY                             | PRIMARY           | 4       | petumjvq_pa03.e.marca_id | 1    |                                                        |
++------+-------------+-------+--------+-------------------------------------+-------------------+---------+--------------------------+------+--------------------------------------------------------+
+2 rows in set (0.000 sec)
+
+--------------
+SHOW INDEX FROM equipos
+--------------
+
++---------+------------+--------------------------+--------------+---------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+
+| Table   | Non_unique | Key_name                 | Seq_in_index | Column_name   | Collation | Cardinality | Sub_part | Packed | Null | Index_type | Comment | Index_comment | Ignored |
++---------+------------+--------------------------+--------------+---------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+
+| equipos |          0 | PRIMARY                  |            1 | id            | A         |        9879 |     NULL | NULL   |      | BTREE      |         |               | NO      |
+| equipos |          1 | idx_equipos_cliente      |            1 | cliente_id    | A         |        3293 |     NULL | NULL   |      | BTREE      |         |               | NO      |
+| equipos |          1 | idx_equipos_marca        |            1 | marca_id      | A         |          12 |     NULL | NULL   |      | BTREE      |         |               | NO      |
+| equipos |          1 | idx_equipos_serie        |            1 | serie         | A         |        9879 |     NULL | NULL   |      | BTREE      |         |               | NO      |
+| equipos |          1 | idx_equipos_estado_fecha |            1 | estado        | A         |           5 |     NULL | NULL   |      | BTREE      |         |               | NO      |
+| equipos |          1 | idx_equipos_estado_fecha |            2 | fecha_ingreso | A         |        9879 |     NULL | NULL   |      | BTREE      |         |               | NO      |
+| equipos |          1 | idx_equipos_fecha        |            1 | fecha_ingreso | A         |        9879 |     NULL | NULL   |      | BTREE      |         |               | NO      |
++---------+------------+--------------------------+--------------+---------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+
+7 rows in set (0.000 sec)
+
+Bye

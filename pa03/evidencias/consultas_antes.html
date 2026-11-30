@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consultas - Petulap</title>
+    <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="index.html">Petulap</a>
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="index.html">Equipos</a></li>
+                <li class="nav-item"><a class="nav-link active" aria-current="page" href="consultas.php">Consultas</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container py-4">
+        <h1 class="h3">Análisis de consultas: antes y después</h1>
+        <p class="text-secondary">
+            Cada vez que se abre esta página se ejecutan de nuevo las consultas en la base real
+            (11.4.13-MariaDB-cll-lve-log, 10,000 equipos, 3,000 clientes,
+            12 marcas). El tiempo es la mediana de 15 ejecuciones medida desde PHP;
+            "filas leídas" sale de los contadores <code>Handler_read_*</code> del motor.
+                            <br><strong class="text-danger">Todavía no se han creado los índices: ambas columnas muestran el estado inicial.</strong>
+                    </p>
+
+        <h2 class="h5 mt-4">Resumen</h2>
+        <div class="table-responsive bg-white border rounded mb-4" id="resumen">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Consulta</th><th></th><th>Acceso a equipos</th>
+                        <th class="text-end">Costo</th><th class="text-end">Tiempo (ms)</th>
+                        <th class="text-end">Filas leídas</th><th class="text-end">Filas devueltas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                                    <tr>
+                        <td rowspan="2">1. Buscar un equipo por número de serie</td>                        <td>Antes</td>
+                        <td><code>ALL</code></td>
+                        <td class="text-end">19.3970</td>
+                        <td class="text-end">4.682</td>
+                        <td class="text-end">10,003</td>
+                        <td class="text-end">1</td>
+                    </tr>
+                                    <tr class="table-success">
+                                                <td>Después</td>
+                        <td><code>ALL</code></td>
+                        <td class="text-end">19.3970</td>
+                        <td class="text-end">3.960</td>
+                        <td class="text-end">10,003</td>
+                        <td class="text-end">1</td>
+                    </tr>
+                                    <tr>
+                        <td rowspan="2">2. Historial de un cliente por DNI</td>                        <td>Antes</td>
+                        <td><code>ALL</code></td>
+                        <td class="text-end">25.9524</td>
+                        <td class="text-end">21.259</td>
+                        <td class="text-end">20,002</td>
+                        <td class="text-end">3</td>
+                    </tr>
+                                    <tr class="table-success">
+                                                <td>Después</td>
+                        <td><code>ALL</code></td>
+                        <td class="text-end">25.9524</td>
+                        <td class="text-end">21.120</td>
+                        <td class="text-end">20,002</td>
+                        <td class="text-end">3</td>
+                    </tr>
+                                    <tr>
+                        <td rowspan="2">3. Bandeja del taller: equipos en reparación</td>                        <td>Antes</td>
+                        <td><code>ALL</code></td>
+                        <td class="text-end">19.3970</td>
+                        <td class="text-end">6.481</td>
+                        <td class="text-end">10,039</td>
+                        <td class="text-end">20</td>
+                    </tr>
+                                    <tr class="table-success">
+                                                <td>Después</td>
+                        <td><code>ALL</code></td>
+                        <td class="text-end">19.3970</td>
+                        <td class="text-end">7.158</td>
+                        <td class="text-end">10,039</td>
+                        <td class="text-end">20</td>
+                    </tr>
+                                    <tr>
+                        <td rowspan="2">4. Reporte de ingresos de octubre por marca</td>                        <td>Antes</td>
+                        <td><code>ALL</code></td>
+                        <td class="text-end">10.5434</td>
+                        <td class="text-end">4.583</td>
+                        <td class="text-end">10,903</td>
+                        <td class="text-end">12</td>
+                    </tr>
+                                    <tr class="table-success">
+                                                <td>Después</td>
+                        <td><code>ALL</code></td>
+                        <td class="text-end">10.5434</td>
+                        <td class="text-end">3.871</td>
+                        <td class="text-end">10,903</td>
+                        <td class="text-end">12</td>
+                    </tr>
+                                </tbody>
+            </table>
+        </div>
+
+                <section class="bg-white border rounded p-3 mb-4" id="c1">
+            <h2 class="h5">1. Buscar un equipo por número de serie</h2>
+            <p class="mb-1"><strong>Para qué se usa:</strong> Recepción escribe la serie para ubicar una laptop.</p>
+            <p class="mb-1"><strong>Problema:</strong> Sin índice en serie el motor revisa las 10 000 filas para encontrar una sola. Además SELECT * trae las 15 columnas de las tres tablas aunque la pantalla usa seis.</p>
+            <p><strong>Cambio aplicado:</strong> Índice idx_equipos_serie y solo las columnas que se muestran.                <span class="text-secondary">Valor de prueba: <code>SN060AFC8A</code></span>            </p>
+            <div class="row g-3">
+                                <div class="col-lg-6">
+                    <h3 class="h6">Antes</h3>
+                    <pre class="sql">SELECT *
+FROM equipos e 
+INNER JOIN clientes c ON c.id = e.cliente_id
+INNER JOIN marcas m   ON m.id = e.marca_id
+WHERE e.serie = ?</pre>
+                    <div class="row text-center g-2 mb-2">
+                        <div class="col-3"><div class="small text-secondary">Costo</div><div class="metrica">19.397</div></div>
+                        <div class="col-3"><div class="small text-secondary">Tiempo</div><div class="metrica">4.68 ms</div></div>
+                        <div class="col-3"><div class="small text-secondary">Leídas</div><div class="metrica">10,003</div></div>
+                        <div class="col-3"><div class="small text-secondary">Devueltas</div><div class="metrica">1</div></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered plan mb-1">
+                            <thead class="table-light"><tr><th>table</th><th>type</th><th>key</th><th>rows</th><th>Extra</th></tr></thead>
+                            <tbody>
+                                                            <tr><td>e</td><td>ALL</td><td></td><td>9882</td><td>Using where</td></tr>
+                                                            <tr><td>c</td><td>eq_ref</td><td>PRIMARY</td><td>1</td><td></td></tr>
+                                                            <tr><td>m</td><td>eq_ref</td><td>PRIMARY</td><td>1</td><td></td></tr>
+                                                        </tbody>
+                        </table>
+                    </div>
+                    <details>
+                        <summary class="small">Ver ANALYZE FORMAT=JSON (tiempo dentro del motor: 0.057 ms)</summary>
+                        <pre class="sql mt-2">{
+    &quot;query_optimization&quot;: {
+        &quot;r_total_time_ms&quot;: 0.05692272
+    },
+    &quot;query_block&quot;: {
+        &quot;select_id&quot;: 1,
+        &quot;cost&quot;: 19.39695856,
+        &quot;r_loops&quot;: 1,
+        &quot;r_total_time_ms&quot;: 5.097675663,
+        &quot;nested_loop&quot;: [
+            {
+                &quot;table&quot;: {
+                    &quot;table_name&quot;: &quot;e&quot;,
+                    &quot;access_type&quot;: &quot;ALL&quot;,
+                    &quot;loops&quot;: 1,
+                    &quot;r_loops&quot;: 1,
+                    &quot;rows&quot;: 9882,
+                    &quot;r_rows&quot;: 10000,
+                    &quot;cost&quot;: 1.7036816,
+                    &quot;r_table_time_ms&quot;: 4.344546994,
+                    &quot;r_other_time_ms&quot;: 0.736622599,
+                    &quot;r_engine_stats&quot;: {
+                        &quot;pages_accessed&quot;: 60
+                    },
+                    &quot;filtered&quot;: 100,
+                    &quot;r_filtered&quot;: 0.01,
+                    &quot;attached_condition&quot;: &quot;e.serie = &#039;SN060AFC8A&#039;&quot;
+                }
+            },
+            {
+                &quot;table&quot;: {
+                    &quot;table_name&quot;: &quot;c&quot;,
+                    &quot;access_type&quot;: &quot;eq_ref&quot;,
+                    &quot;possible_keys&quot;: [
+                        &quot;PRIMARY&quot;
+                    ],
+                    &quot;key&quot;: &quot;PRIMARY&quot;,
+                    &quot;key_length&quot;: &quot;4&quot;,
+                    &quot;used_key_parts&quot;: [
+                        &quot;id&quot;
+                    ],
+                    &quot;ref&quot;: [
+                        &quot;petumjvq_pa03.e.cliente_id&quot;
+                    ],
+                    &quot;loops&quot;: 9882,
+                    &quot;r_loops&quot;: 1,
+                    &quot;rows&quot;: 1,
+                    &quot;r_rows&quot;: 1,
+                    &quot;cost&quot;: 8.85360168,
+                    &quot;r_table_time_ms&quot;: 0.00664385,
+                    &quot;r_other_time_ms&quot;: 0.001407095,
+                    &quot;r_engine_stats&quot;: {
+                        &quot;pages_accessed&quot;: 2
+                    },
+                    &quot;filtered&quot;: 100,
+                    &quot;r_filtered&quot;: 100
+                }
+            },
+            {
+                &quot;table&quot;: {
+                    &quot;table_name&quot;: &quot;m&quot;,
+                    &quot;access_type&quot;: &quot;eq_ref&quot;,
+                    &quot;possible_keys&quot;: [
+                        &quot;PRIMARY&quot;
+                    ],
+                    &quot;key&quot;: &quot;PRIMARY&quot;,
+                    &quot;key_length&quot;: &quot;4&quot;,
+                    &quot;used_key_parts&quot;: [
+                        &quot;id&quot;
+                    ],
+                    &quot;ref&quot;: [
+                        &quot;petumjvq_pa03.e.marca_id&quot;
+                    ],
+                    &quot;loops&quot;: 9882,
+                    &quot;r_loops&quot;: 1,
+                    &quot;rows&quot;: 1,
+                    &quot;r_rows&quot;: 1,
+                    &quot;cost&quot;: 8.83967528,
+                    &quot;r_table_time_ms&quot;: 0.00242633,
+                    &quot;r_other_time_ms&quot;: 0.00148994,
+                    &quot;r_engine_stats&quot;: {
+                        &quot;pages_accessed&quot;: 1
+                    },
+                    &quot;filtered&quot;: 100,
+                    &quot;r_filtered&quot;: 100
+                }
+            }
+        ]
+    }
+}</pre>
+                    </details>
+                </div>
+                                <div class="col-lg-6">
+                    <h3 class="h6">Después</h3>
+                    <pre class="sql">SELECT e.id, e.serie, e.modelo, e.estado,
+       c.nombres AS cliente, m.nombre AS marca
+FROM equipos e
+INNER JOIN clientes c ON c.id = e.cliente_id
+INNER JOIN marcas m   ON m.id = e.marca_id
+WHERE e.serie = ?</pre>
+                    <div class="row text-center g-2 mb-2">
+                        <div class="col-3"><div class="small text-secondary">Costo</div><div class="metrica">19.397</div></div>
+                        <div class="col-3"><div class="small text-secondary">Tiempo</div><div class="metrica">3.96 ms</div></div>
+                        <div class="col-3"><div class="small text-secondary">Leídas</div><div class="metrica">10,003</div></div>
+                        <div class="col-3"><div class="small text-secondary">Devueltas</div><div class="metrica">1</div></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered plan mb-1">
+                            <thead class="table-light"><tr><th>table</th><th>type</th><th>key</th><th>rows</th><th>Extra</th></tr></thead>
+                            <tbody>
+                                                            <tr><td>e</td><td>ALL</td><td></td><td>9882</td><td>Using where</td></tr>
+                                                            <tr><td>c</td><td>eq_ref</td><td>PRIMARY</td><td>1</td><td></td></tr>
+                                                            <tr><td>m</td><td>eq_ref</td><td>PRIMARY</td><td>1</td><td></td></tr>
+                                                        </tbody>
+                        </table>
+                    </div>
+                    <details>
+                        <summary class="small">Ver ANALYZE FORMAT=JSON (tiempo dentro del motor: 0.047 ms)</summary>
+                        <pre class="sql mt-2">{
+    &quot;query_optimization&quot;: {
+        &quot;r_total_time_ms&quot;: 0.047462169
+    },
+    &quot;query_block&quot;: {
+        &quot;select_id&quot;: 1,
+        &quot;cost&quot;: 19.39695856,
+        &quot;r_loops&quot;: 1,
+        &quot;r_total_time_ms&quot;: 4.016053607,
+        &quot;nested_loop&quot;: [
+            {
+                &quot;table&quot;: {
+                    &quot;table_name&quot;: &quot;e&quot;,
+                    &quot;access_type&quot;: &quot;ALL&quot;,
+                    &quot;loops&quot;: 1,
+                    &quot;r_loops&quot;: 1,
+                    &quot;rows&quot;: 9882,
+                    &quot;r_rows&quot;: 10000,
+                    &quot;cost&quot;: 1.7036816,
+                    &quot;r_table_time_ms&quot;: 3.275323946,
+                    &quot;r_other_time_ms&quot;: 0.729931051,
+                    &quot;r_engine_stats&quot;: {
+                        &quot;pages_accessed&quot;: 60
+                    },
+                    &quot;filtered&quot;: 100,
+                    &quot;r_filtered&quot;: 0.01,
+                    &quot;attached_condition&quot;: &quot;e.serie = &#039;SN060AFC8A&#039;&quot;
+                }
+            },
+            {
+                &quot;table&quot;: {
+                    &quot;table_name&quot;: &quot;c&quot;,
+                    &quot;access_type&quot;: &quot;eq_ref&quot;,
+                    &quot;possible_keys&quot;: [
+                        &quot;PRIMARY&quot;
+                    ],
+                    &quot;key&quot;: &quot;PRIMARY&quot;,
+                    &quot;key_length&quot;: &quot;4&quot;,
+                    &quot;used_key_parts&quot;: [
+                        &quot;id&quot;
+                    ],
+                    &quot;ref&quot;: [
+                        &quot;petumjvq_pa03.e.cliente_id&quot;
+                    ],
+                    &quot;loops&quot;: 9882,
+                    &quot;r_loops&quot;: 1,
+                    &quot;rows&quot;: 1,
+                    &quot;r_rows&quot;: 1,
+                    &quot;cost&quot;: 8.85360168,
+                    &quot;r_table_time_ms&quot;: 0.004456011,
+                    &quot;r_other_time_ms&quot;: 0.0007054305,
+                    &quot;r_engine_stats&quot;: {
+                        &quot;pages_accessed&quot;: 2
+                    },
+                    &quot;filtered&quot;: 100,
+                    &quot;r_filtered&quot;: 100
+                }
+            },
+            {
+                &quot;table&quot;: {
+                    &quot;table_name&quot;: &quot;m&quot;,
+                    &quot;access_type&quot;: &quot;eq_ref&quot;,
+                    &quot;possible_keys&quot;: [
+                        &quot;PRIMARY&quot;
+                    ],
+                    &quot;key&quot;: &quot;PRIMARY&quot;,
+                    &quot;key_length&quot;: &quot;4&quot;,
+                    &quot;used_key_parts&quot;: [
+                        &quot;id&quot;
+                    ],
+                    &quot;ref&quot;: [
+                        &quot;petumjvq_pa03.e.marca_id&quot;
+                    ],
+                    &quot;loops&quot;: 9882,
+                    &quot;r_loops&quot;: 1,
+                    &quot;rows&quot;: 1,
+                    &quot;r_rows&quot;: 1,
+                    &quot;cost&quot;: 8.83967528,
+                    &quot;r_table_time_ms&quot;: 0.001540148,
+                    &quot;r_other_time_ms&quot;: 0.001280319,
+                    &quot;r_engine_stats&quot;: {
+                        &quot;pages_accessed&quot;: 1
+                    },
+                    &quot;filtered&quot;: 100,
+                    &quot;r_filtered&quot;: 100
+                }
+            }
+        ]
+    }
+}</pre>
+                    </details>
+                </div>
+                            </div>
+        </section>
+                <section class="bg-white border rounded p-3 mb-4" id="c2">
+            <h2 class="h5">2. Historial de un cliente por DNI</h2>
+            <p class="mb-1"><strong>Para qué se usa:</strong> Cuando un cliente vuelve, se revisan sus equipos anteriores.</p>
+            <p class="mb-1"><strong>Problema:</strong> El DNI no tenía índice (recorre 3 000 clientes) y la columna de unión equipos.cliente_id tampoco, así que el JOIN vuelve a recorrer los 10 000 equipos.</p>
+            <p><strong>Cambio aplicado:</strong> Índice único uq_clientes_dni, índice idx_equipos_cliente (que también usa la llave foránea) y columnas concretas.                <span class="text-secondary">Valor de prueba: <code>52306682</code></span>            </p>
+            <div class="row g-3">
+                                <div class="col-lg-6">
+                    <h3 class="h6">Antes</h3>
+                    <pre class="sql">SELECT *
+FROM equipos e 
+INNER JOIN clientes c  ON c.id = e.cliente_id
+INNER JOIN marcas m   ON m.id = e.marca_id
+WHERE c.dni = ?
+ORDER BY e.fecha_ingreso DESC</pre>
+                    <div class="row text-center g-2 mb-2">
+                        <div class="col-3"><div class="small text-secondary">Costo</div><div class="metrica">25.952</div></div>
+                        <div class="col-3"><div class="small text-secondary">Tiempo</div><div class="metrica">21.26 ms</div></div>
+                        <div class="col-3"><div class="small text-secondary">Leídas</div><div class="metrica">20,002</div></div>
+                        <div class="col-3"><div class="small text-secondary">Devueltas</div><div class="metrica">3</div></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered plan mb-1">
+                            <thead class="table-light"><tr><th>table</th><th>type</th><th>key</th><th>rows</th><th>Extra</th></tr></thead>
+                            <tbody>
+                                                            <tr><td>e</td><td>ALL</td><td></td><td>9882</td><td>Using filesort</td></tr>
+                                                            <tr><td>c</td><td>eq_ref</td><td>PRIMARY</td><td>1</td><td>Using where</td></tr>
+                                                            <tr><td>m</td><td>eq_ref</td><td>PRIMARY</td><td>1</td><td></td></tr>
+                                                        </tbody>
+                        </table>
+                    </div>
+                    <details>
+                        <summary class="small">Ver ANALYZE FORMAT=JSON (tiempo dentro del motor: 0.086 ms)</summary>
+                        <pre class="sql mt-2">{
+    &quot;query_optimization&quot;: {
+        &quot;r_total_time_ms&quot;: 0.085588052
+    },
+    &quot;query_block&quot;: {
+        &quot;select_id&quot;: 1,
+        &quot;cost&quot;: 25.95242068,
+        &quot;r_loops&quot;: 1,
+        &quot;r_total_time_ms&quot;: 27.41949185,
+        &quot;nested_loop&quot;: [
+            {
+                &quot;read_sorted_file&quot;: {
+                    &quot;r_rows&quot;: 10000,
+                    &quot;filesort&quot;: {
+                        &quot;sort_key&quot;: &quot;e.fecha_ingreso desc&quot;,
+                        &quot;r_loops&quot;: 1,
+                        &quot;r_total_time_ms&quot;: 10.09134049,
+                        &quot;r_used_priority_queue&quot;: false,
+                        &quot;r_output_rows&quot;: 10000,
+                        &quot;r_buffer_size&quot;: &quot;2047KiB&quot;,
+                        &quot;r_sort_mode&quot;: &quot;sort_key,packed_addon_fields&quot;,
+                        &quot;table&quot;: {
+                            &quot;table_name&quot;: &quot;e&quot;,
+                            &quot;access_type&quot;: &quot;ALL&quot;,
+                            &quot;loops&quot;: 1,
+                            &quot;r_loops&quot;: 1,
+                            &quot;rows&quot;: 9882,
+                            &quot;r_rows&quot;: 10000,
+                            &quot;cost&quot;: 1.7036816,
+                            &quot;r_table_time_ms&quot;: 6.851836599,
+                            &quot;r_other_time_ms&quot;: 3.21944682,
+                            &quot;r_engine_stats&quot;: {
+                                &quot;pages_accessed&quot;: 60
+                            },
+                            &quot;filtered&quot;: 100,
+                            &quot;r_filtered&quot;: 100
+                        }
+                    }
+                }
+            },
+            {
+                &quot;table&quot;: {
+                    &quot;table_name&quot;: &quot;c&quot;,
+                    &quot;access_type&quot;: &quot;eq_ref&quot;,
+                    &quot;possible_keys&quot;: [
+                        &quot;PRIMARY&quot;
+                    ],
+                    &quot;key&quot;: &quot;PRIMARY&quot;,
+                    &quot;key_length&quot;: &quot;4&quot;,
+                    &quot;used_key_parts&quot;: [
+                        &quot;id&quot;
+                    ],
+                    &quot;ref&quot;: [
+                        &quot;petumjvq_pa03.e.cliente_id&quot;
+                    ],
+                    &quot;loops&quot;: 9882,
+                    &quot;r_loops&quot;: 10000,
+                    &quot;rows&quot;: 1,
+                    &quot;r_rows&quot;: 1,
+                    &quot;cost&quot;: 8.85360168,
+                    &quot;r_table_time_ms&quot;: 14.03635649,
+                    &quot;r_other_time_ms&quot;: 3.270090957,
+                    &quot;r_engine_stats&quot;: {
+                        &quot;pages_accessed&quot;: 20109
+                    },
+                    &quot;filtered&quot;: 100,
+                    &quot;r_filtered&quot;: 0.03,
+                    &quot;attached_condition&quot;: &quot;c.dni = &#039;52306682&#039;&quot;
+                }
+            },
+            {
+                &quot;table&quot;: {
+                    &quot;table_name&quot;: &quot;m&quot;,
+                    &quot;access_type&quot;: &quot;eq_ref&quot;,
+                    &quot;possible_keys&quot;: [
+                        &quot;PRIMARY&quot;
+                    ],
+                    &quot;key&quot;: &quot;PRIMARY&quot;,
+                    &quot;key_length&quot;: &quot;4&quot;,
+                    &quot;used_key_parts&quot;: [
+                        &quot;id&quot;
+                    ],
+                    &quot;ref&quot;: [
+                        &quot;petumjvq_pa03.e.marca_id&quot;
+                    ],
+                    &quot;loops&quot;: 9882,
+                    &quot;r_loops&quot;: 3,
+                    &quot;r_table_loops&quot;: 1,
+                    &quot;rows&quot;: 1,
+                    &quot;r_rows&quot;: 1,
+                    &quot;cost&quot;: 8.83967528,
+                    &quot;r_table_time_ms&quot;: 0.002381142,
+                    &quot;r_other_time_ms&quot;: 0.002909587,
+                    &quot;r_engine_stats&quot;: {
+                        &quot;pages_accessed&quot;: 1
+                    },
+                    &quot;filtered&quot;: 100,
+                    &quot;r_filtered&quot;: 100
+                }
+            }
+        ]
+    }
+}</pre>
+                    </details>
+                </div>
+                                <div class="col-lg-6">
+                    <h3 class="h6">Después</h3>
+                    <pre class="sql">SELECT e.id, e.serie, e.modelo, e.falla, e.estado, e.fecha_ingreso,
+       m.nombre AS marca
+FROM clientes c
+INNER JOIN equipos e ON e.cliente_id = c.id
+INNER JOIN marcas m  ON m.id = e.marca_id
+WHERE c.dni = ?
+ORDER BY e.fecha_ingreso DESC</pre>
+                    <div class="row text-center g-2 mb-2">
+                        <div class="col-3"><div class="small text-secondary">Costo</div><div class="metrica">25.952</div></div>
+                        <div class="col-3"><div class="small text-secondary">Tiempo</div><div class="metrica">21.12 ms</div></div>
+                        <div class="col-3"><div class="small text-secondary">Leídas</div><div class="metrica">20,002</div></div>
+                        <div class="col-3"><div class="small text-secondary">Devueltas</div><div class="metrica">3</div></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered plan mb-1">
+                            <thead class="table-light"><tr><th>table</th><th>type</th><th>key</th><th>rows</th><th>Extra</th></tr></thead>
+                            <tbody>
+                                                            <tr><td>e</td><td>ALL</td><td></td><td>9882</td><td>Using filesort</td></tr>
+                                                            <tr><td>c</td><td>eq_ref</td><td>PRIMARY</td><td>1</td><td>Using where</td></tr>
+                                                            <tr><td>m</td><td>eq_ref</td><td>PRIMARY</td><td>1</td><td></td></tr>
+                                                        </tbody>
+                        </table>
+                    </div>
+                    <details>
+                        <summary class="small">Ver ANALYZE FORMAT=JSON (tiempo dentro del motor: 0.050 ms)</summary>
+                        <pre class="sql mt-2">{
+    &quot;query_optimization&quot;: {
+        &quot;r_total_time_ms&quot;: 0.050438282
+    },
+    &quot;query_block&quot;: {
+        &quot;select_id&quot;: 1,
+        &quot;cost&quot;: 25.95242068,
+        &quot;r_loops&quot;: 1,
+        &quot;r_total_time_ms&quot;: 21.43726782,
+        &quot;nested_loop&quot;: [
+            {
+                &quot;read_sorted_file&quot;: {
+                    &quot;r_rows&quot;: 10000,
+                    &quot;filesort&quot;: {
+                        &quot;sort_key&quot;: &quot;e.fecha_ingreso desc&quot;,
+                        &quot;r_loops&quot;: 1,
+                        &quot;r_total_time_ms&quot;: 5.675538739,
+                        &quot;r_used_priority_queue&quot;: false,
+                        &quot;r_output_rows&quot;: 10000,
+                        &quot;r_buffer_size&quot;: &quot;2047KiB&quot;,
+                        &quot;r_sort_mode&quot;: &quot;sort_key,packed_addon_fields&quot;,
+                        &quot;table&quot;: {
+                            &quot;table_name&quot;: &quot;e&quot;,
+                            &quot;access_type&quot;: &quot;ALL&quot;,
+                            &quot;loops&quot;: 1,
+                            &quot;r_loops&quot;: 1,
+                            &quot;rows&quot;: 9882,
+                            &quot;r_rows&quot;: 10000,
+                            &quot;cost&quot;: 1.7036816,
+                            &quot;r_table_time_ms&quot;: 3.790232996,
+                            &quot;r_other_time_ms&quot;: 1.871612608,
+                            &quot;r_engine_stats&quot;: {
+                                &quot;pages_accessed&quot;: 60
+                            },
+                            &quot;filtered&quot;: 100,
+                            &quot;r_filtered&quot;: 100
+                        }
+                    }
+                }
+            },
+            {
+                &quot;table&quot;: {
+                    &quot;table_name&quot;: &quot;c&quot;,
+                    &quot;access_type&quot;: &quot;eq_ref&quot;,
+                    &quot;possible_keys&quot;: [
+                        &quot;PRIMARY&quot;
+                    ],
+                    &quot;key&quot;: &quot;PRIMARY&quot;,
+                    &quot;key_length&quot;: &quot;4&quot;,
+                    &quot;used_key_parts&quot;: [
+                        &quot;id&quot;
+                    ],
+                    &quot;ref&quot;: [
+                        &quot;petumjvq_pa03.e.cliente_id&quot;
+                    ],
+                    &quot;loops&quot;: 9882,
+                    &quot;r_loops&quot;: 10000,
+                    &quot;rows&quot;: 1,
+                    &quot;r_rows&quot;: 1,
+                    &quot;cost&quot;: 8.85360168,
+                    &quot;r_table_time_ms&quot;: 12.52396241,
+                    &quot;r_other_time_ms&quot;: 3.220963119,
+                    &quot;r_engine_stats&quot;: {
+                        &quot;pages_accessed&quot;: 20109
+                    },
+                    &quot;filtered&quot;: 100,
+                    &quot;r_filtered&quot;: 0.03,
+                    &quot;attached_condition&quot;: &quot;c.dni = &#039;52306682&#039;&quot;
+                }
+            },
+            {
+                &quot;table&quot;: {
+                    &quot;table_name&quot;: &quot;m&quot;,
+                    &quot;access_type&quot;: &quot;eq_ref&quot;,
+                    &quot;possible_keys&quot;: [
+                        &quot;PRIMARY&quot;
+                    ],
+                    &quot;key&quot;: &quot;PRIMARY&quot;,
+                    &quot;key_length&quot;: &quot;4&quot;,
+                    &quot;used_key_parts&quot;: [
+                        &quot;id&quot;
+                    ],
+                    &quot;ref&quot;: [
+                        &quot;petumjvq_pa03.e.marca_id&quot;
+                    ],
+                    &quot;loops&quot;: 9882,
+                    &quot;r_loops&quot;: 3,
+                    &quot;r_table_loops&quot;: 1,
+                    &quot;rows&quot;: 1,
+                    &quot;r_rows&quot;: 1,
+                    &quot;cost&quot;: 8.83967528,
+                    &quot;r_table_time_ms&quot;: 0.002363569,
+                    &quot;r_other_time_ms&quot;: 0.001710857,
+                    &quot;r_engine_stats&quot;: {
+                        &quot;pages_accessed&quot;: 1
+                    },
+                    &quot;filtered&quot;: 100,
+                    &quot;r_filtered&quot;: 100
+                }
+            }
+        ]
+    }
+}</pre>
+                    </details>
+                </div>
+                            </div>
+        </section>
+                <section class="bg-white border rounded p-3 mb-4" id="c3">
+            <h2 class="h5">3. Bandeja del taller: equipos en reparación</h2>
+            <p class="mb-1"><strong>Para qué se usa:</strong> Los técnicos ven los 20 equipos más recientes de un estado.</p>
+            <p class="mb-1"><strong>Problema:</strong> Para devolver 20 filas el motor lee toda la tabla, separa las que están en reparación y las ordena en memoria (filesort).</p>
+            <p><strong>Cambio aplicado:</strong> Índice compuesto idx_equipos_estado_fecha (estado, fecha_ingreso): las filas ya salen filtradas y ordenadas, y el motor se detiene en la fila 20.                <span class="text-secondary">Valor de prueba: <code>reparacion</code></span>            </p>
+            <div class="row g-3">
+                                <div class="col-lg-6">
+                    <h3 class="h6">Antes</h3>
+                    <pre class="sql">SELECT *
+FROM equipos e 
+INNER JOIN clientes c ON c.id = e.cliente_id
+INNER JOIN marcas m   ON m.id = e.marca_id
+WHERE e.estado = ?
+ORDER BY e.fecha_ingreso DESC
+LIMIT 20</pre>
+                    <div class="row text-center g-2 mb-2">
+                        <div class="col-3"><div class="small text-secondary">Costo</div><div class="metrica">19.397</div></div>
+                        <div class="col-3"><div class="small text-secondary">Tiempo</div><div class="metrica">6.48 ms</div></div>
+                        <div class="col-3"><div class="small text-secondary">Leídas</div><div class="metrica">10,039</div></div>
+                        <div class="col-3"><div class="small text-secondary">Devueltas</div><div class="metrica">20</div></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered plan mb-1">
+                            <thead class="table-light"><tr><th>table</th><th>type</th><th>key</th><th>rows</th><th>Extra</th></tr></thead>
+                            <tbody>
+                                                            <tr><td>e</td><td>ALL</td><td></td><td>9882</td><td>Using where; Using filesort</td></tr>
+                                                            <tr><td>c</td><td>eq_ref</td><td>PRIMARY</td><td>1</td><td></td></tr>
+                                                            <tr><td>m</td><td>eq_ref</td><td>PRIMARY</td><td>1</td><td></td></tr>
+                                                        </tbody>
+                        </table>
+                    </div>
+                    <details>
+                        <summary class="small">Ver ANALYZE FORMAT=JSON (tiempo dentro del motor: 0.059 ms)</summary>
+                        <pre class="sql mt-2">{
+    &quot;query_optimization&quot;: {
+        &quot;r_total_time_ms&quot;: 0.058503035
+    },
+    &quot;query_block&quot;: {
+        &quot;select_id&quot;: 1,
+        &quot;cost&quot;: 19.39695856,
+        &quot;r_loops&quot;: 1,
+        &quot;r_total_time_ms&quot;: 6.245027023,
+        &quot;nested_loop&quot;: [
+            {
+                &quot;read_sorted_file&quot;: {
+                    &quot;r_rows&quot;: 20,
+                    &quot;filesort&quot;: {
+                        &quot;sort_key&quot;: &quot;e.fecha_ingreso desc&quot;,
+                        &quot;r_loops&quot;: 1,
+                        &quot;r_total_time_ms&quot;: 6.155821443,
+                        &quot;r_used_priority_queue&quot;: false,
+                        &quot;r_output_rows&quot;: 1500,
+                        &quot;r_buffer_size&quot;: &quot;2047KiB&quot;,
+                        &quot;r_sort_mode&quot;: &quot;sort_key,packed_addon_fields&quot;,
+                        &quot;table&quot;: {
+                            &quot;table_name&quot;: &quot;e&quot;,
+                            &quot;access_type&quot;: &quot;ALL&quot;,
+                            &quot;loops&quot;: 1,
+                            &quot;r_loops&quot;: 1,
+                            &quot;rows&quot;: 9882,
+                            &quot;r_rows&quot;: 10000,
+                            &quot;cost&quot;: 1.7036816,
+                            &quot;r_table_time_ms&quot;: 4.648534829,
+                            &quot;r_other_time_ms&quot;: 1.49198555,
+                            &quot;r_engine_stats&quot;: {
+                                &quot;pages_accessed&quot;: 60
+                            },
+                            &quot;filtered&quot;: 100,
+                            &quot;r_filtered&quot;: 15,
+                            &quot;attached_condition&quot;: &quot;e.estado = &#039;reparacion&#039;&quot;
+                        }
+                    }
+                }
+            },
+            {
+                &quot;table&quot;: {
+                    &quot;table_name&quot;: &quot;c&quot;,
+                    &quot;access_type&quot;: &quot;eq_ref&quot;,
+                    &quot;possible_keys&quot;: [
+                        &quot;PRIMARY&quot;
+                    ],
+                    &quot;key&quot;: &quot;PRIMARY&quot;,
+                    &quot;key_length&quot;: &quot;4&quot;,
+                    &quot;used_key_parts&quot;: [
+                        &quot;id&quot;
+                    ],
+                    &quot;ref&quot;: [
+                        &quot;petumjvq_pa03.e.cliente_id&quot;
+                    ],
+                    &quot;loops&quot;: 9882,
+                    &quot;r_loops&quot;: 20,
+                    &quot;rows&quot;: 1,
+                    &quot;r_rows&quot;: 1,
+                    &quot;cost&quot;: 8.85360168,
+                    &quot;r_table_time_ms&quot;: 0.042394868,
+                    &quot;r_other_time_ms&quot;: 0.004169822,
+                    &quot;r_engine_stats&quot;: {
+                        &quot;pages_accessed&quot;: 40
+                    },
+                    &quot;filtered&quot;: 100,
+                    &quot;r_filtered&quot;: 100
+                }
+            },
+            {
+                &quot;table&quot;: {
+                    &quot;table_name&quot;: &quot;m&quot;,
+                    &quot;access_type&quot;: &quot;eq_ref&quot;,
+                    &quot;possible_keys&quot;: [
+                        &quot;PRIMARY&quot;
+                    ],
+                    &quot;key&quot;: &quot;PRIMARY&quot;,
+                    &quot;key_length&quot;: &quot;4&quot;,
+                    &quot;used_key_parts&quot;: [
+                        &quot;id&quot;
+                    ],
+                    &quot;ref&quot;: [
+                        &quot;petumjvq_pa03.e.marca_id&quot;
+                    ],
+                    &quot;loops&quot;: 9882,
+                    &quot;r_loops&quot;: 20,
+                    &quot;r_table_loops&quot;: 18,
+                    &quot;rows&quot;: 1,
+                    &quot;r_rows&quot;: 1,
+                    &quot;cost&quot;: 8.83967528,
+                    &quot;r_table_time_ms&quot;: 0.014318231,
+                    &quot;r_other_time_ms&quot;: 0.015047511,
+                    &quot;r_engine_stats&quot;: {
+                        &quot;pages_accessed&quot;: 18
+                    },
+                    &quot;filtered&quot;: 100,
+                    &quot;r_filtered&quot;: 100
+                }
+            }
+        ]
+    }
+}</pre>
+                    </details>
+                </div>
+                                <div class="col-lg-6">
+                    <h3 class="h6">Después</h3>
+                    <pre class="sql">SELECT e.id, e.serie, e.modelo, e.falla, e.fecha_ingreso,
+       c.nombres AS cliente, m.nombre AS marca
+FROM equipos e
+INNER JOIN clientes c ON c.id = e.cliente_id
+INNER JOIN marcas m   ON m.id = e.marca_id
+WHERE e.estado = ?
+ORDER BY e.fecha_ingreso DESC
+LIMIT 20</pre>
+                    <div class="row text-center g-2 mb-2">
+                        <div class="col-3"><div class="small text-secondary">Costo</div><div class="metrica">19.397</div></div>
+                        <div class="col-3"><div class="small text-secondary">Tiempo</div><div class="metrica">7.16 ms</div></div>
+                        <div class="col-3"><div class="small text-secondary">Leídas</div><div class="metrica">10,039</div></div>
+                        <div class="col-3"><div class="small text-secondary">Devueltas</div><div class="metrica">20</div></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered plan mb-1">
+                            <thead class="table-light"><tr><th>table</th><th>type</th><th>key</th><th>rows</th><th>Extra</th></tr></thead>
+                            <tbody>
+                                                            <tr><td>e</td><td>ALL</td><td></td><td>9882</td><td>Using where; Using filesort</td></tr>
+                                                            <tr><td>c</td><td>eq_ref</td><td>PRIMARY</td><td>1</td><td></td></tr>
+                                                            <tr><td>m</td><td>eq_ref</td><td>PRIMARY</td><td>1</td><td></td></tr>
+                                                        </tbody>
+                        </table>
+                    </div>
+                    <details>
+                        <summary class="small">Ver ANALYZE FORMAT=JSON (tiempo dentro del motor: 0.060 ms)</summary>
+                        <pre class="sql mt-2">{
+    &quot;query_optimization&quot;: {
+        &quot;r_total_time_ms&quot;: 0.06005448
+    },
+    &quot;query_block&quot;: {
+        &quot;select_id&quot;: 1,
+        &quot;cost&quot;: 19.39695856,
+        &quot;r_loops&quot;: 1,
+        &quot;r_total_time_ms&quot;: 5.867595336,
+        &quot;nested_loop&quot;: [
+            {
+                &quot;read_sorted_file&quot;: {
+                    &quot;r_rows&quot;: 20,
+                    &quot;filesort&quot;: {
+                        &quot;sort_key&quot;: &quot;e.fecha_ingreso desc&quot;,
+                        &quot;r_loops&quot;: 1,
+                        &quot;r_total_time_ms&quot;: 5.759823878,
+                        &quot;r_used_priority_queue&quot;: false,
+                        &quot;r_output_rows&quot;: 1500,
+                        &quot;r_buffer_size&quot;: &quot;2047KiB&quot;,
+                        &quot;r_sort_mode&quot;: &quot;sort_key,packed_addon_fields&quot;,
+                        &quot;table&quot;: {
+                            &quot;table_name&quot;: &quot;e&quot;,
+                            &quot;access_type&quot;: &quot;ALL&quot;,
+                            &quot;loops&quot;: 1,
+                            &quot;r_loops&quot;: 1,
+                            &quot;rows&quot;: 9882,
+                            &quot;r_rows&quot;: 10000,
+                            &quot;cost&quot;: 1.7036816,
+                            &quot;r_table_time_ms&quot;: 4.339236182,
+                            &quot;r_other_time_ms&quot;: 1.411759774,
+                            &quot;r_engine_stats&quot;: {
+                                &quot;pages_accessed&quot;: 60
+                            },
+                            &quot;filtered&quot;: 100,
+                            &quot;r_filtered&quot;: 15,
+                            &quot;attached_condition&quot;: &quot;e.estado = &#039;reparacion&#039;&quot;
+                        }
+                    }
+                }
+            },
+            {
+                &quot;table&quot;: {
+                    &quot;table_name&quot;: &quot;c&quot;,
+                    &quot;access_type&quot;: &quot;eq_ref&quot;,
+                    &quot;possible_keys&quot;: [
+                        &quot;PRIMARY&quot;
+                    ],
+                    &quot;key&quot;: &quot;PRIMARY&quot;,
+                    &quot;key_length&quot;: &quot;4&quot;,
+                    &quot;used_key_parts&quot;: [
+                        &quot;id&quot;
+                    ],
+                    &quot;ref&quot;: [
+                        &quot;petumjvq_pa03.e.cliente_id&quot;
+                    ],
+                    &quot;loops&quot;: 9882,
+                    &quot;r_loops&quot;: 20,
+                    &quot;rows&quot;: 1,
+                    &quot;r_rows&quot;: 1,
+                    &quot;cost&quot;: 8.85360168,
+                    &quot;r_table_time_ms&quot;: 0.050090588,
+                    &quot;r_other_time_ms&quot;: 0.005622106,
+                    &quot;r_engine_stats&quot;: {
+                        &quot;pages_accessed&quot;: 40
+                    },
+                    &quot;filtered&quot;: 100,
+                    &quot;r_filtered&quot;: 100
+                }
+            },
+            {
+                &quot;table&quot;: {
+                    &quot;table_name&quot;: &quot;m&quot;,
+                    &quot;access_type&quot;: &quot;eq_ref&quot;,
+                    &quot;possible_keys&quot;: [
+                        &quot;PRIMARY&quot;
+                    ],
+                    &quot;key&quot;: &quot;PRIMARY&quot;,
+                    &quot;key_length&quot;: &quot;4&quot;,
+                    &quot;used_key_parts&quot;: [
+                        &quot;id&quot;
+                    ],
+                    &quot;ref&quot;: [
+                        &quot;petumjvq_pa03.e.marca_id&quot;
+                    ],
+                    &quot;loops&quot;: 9882,
+                    &quot;r_loops&quot;: 20,
+                    &quot;r_table_loops&quot;: 18,
+                    &quot;rows&quot;: 1,
+                    &quot;r_rows&quot;: 1,
+                    &quot;cost&quot;: 8.83967528,
+                    &quot;r_table_time_ms&quot;: 0.01743995,
+                    &quot;r_other_time_ms&quot;: 0.020817732,
+                    &quot;r_engine_stats&quot;: {
+                        &quot;pages_accessed&quot;: 18
+                    },
+                    &quot;filtered&quot;: 100,
+                    &quot;r_filtered&quot;: 100
+                }
+            }
+        ]
+    }
+}</pre>
+                    </details>
+                </div>
+                            </div>
+        </section>
+                <section class="bg-white border rounded p-3 mb-4" id="c4">
+            <h2 class="h5">4. Reporte de ingresos de octubre por marca</h2>
+            <p class="mb-1"><strong>Para qué se usa:</strong> Gerencia revisa cuántos equipos entraron en el mes y cuánto se cobró.</p>
+            <p class="mb-1"><strong>Problema:</strong> YEAR() y MONTH() se aplican sobre la columna, así que el motor tiene que calcularlos fila por fila y no puede usar un índice de fecha aunque exista (esta consulta &quot;antes&quot; ni siquiera necesita IGNORE INDEX).</p>
+            <p><strong>Cambio aplicado:</strong> Se reescribe el WHERE como un rango sobre la columna sin funciones, que sí aprovecha idx_equipos_fecha.                            </p>
+            <div class="row g-3">
+                                <div class="col-lg-6">
+                    <h3 class="h6">Antes</h3>
+                    <pre class="sql">SELECT m.nombre AS marca, COUNT(*) AS equipos, SUM(e.costo) AS total
+FROM equipos e
+INNER JOIN marcas m ON m.id = e.marca_id
+WHERE YEAR(e.fecha_ingreso) = 2026 AND MONTH(e.fecha_ingreso) = 10
+GROUP BY m.nombre
+ORDER BY equipos DESC</pre>
+                    <div class="row text-center g-2 mb-2">
+                        <div class="col-3"><div class="small text-secondary">Costo</div><div class="metrica">10.543</div></div>
+                        <div class="col-3"><div class="small text-secondary">Tiempo</div><div class="metrica">4.58 ms</div></div>
+                        <div class="col-3"><div class="small text-secondary">Leídas</div><div class="metrica">10,903</div></div>
+                        <div class="col-3"><div class="small text-secondary">Devueltas</div><div class="metrica">12</div></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered plan mb-1">
+                            <thead class="table-light"><tr><th>table</th><th>type</th><th>key</th><th>rows</th><th>Extra</th></tr></thead>
+                            <tbody>
+                                                            <tr><td>e</td><td>ALL</td><td></td><td>9882</td><td>Using where; Using temporary; Using filesort</td></tr>
+                                                            <tr><td>m</td><td>eq_ref</td><td>PRIMARY</td><td>1</td><td></td></tr>
+                                                        </tbody>
+                        </table>
+                    </div>
+                    <details>
+                        <summary class="small">Ver ANALYZE FORMAT=JSON (tiempo dentro del motor: 0.056 ms)</summary>
+                        <pre class="sql mt-2">{
+    &quot;query_optimization&quot;: {
+        &quot;r_total_time_ms&quot;: 0.055618552
+    },
+    &quot;query_block&quot;: {
+        &quot;select_id&quot;: 1,
+        &quot;cost&quot;: 10.54335688,
+        &quot;r_loops&quot;: 1,
+        &quot;r_total_time_ms&quot;: 4.05780706,
+        &quot;filesort&quot;: {
+            &quot;sort_key&quot;: &quot;count(0) desc&quot;,
+            &quot;r_loops&quot;: 1,
+            &quot;r_total_time_ms&quot;: 0.011224128,
+            &quot;r_used_priority_queue&quot;: false,
+            &quot;r_output_rows&quot;: 12,
+            &quot;r_buffer_size&quot;: &quot;528&quot;,
+            &quot;r_sort_mode&quot;: &quot;sort_key,rowid&quot;,
+            &quot;temporary_table&quot;: {
+                &quot;nested_loop&quot;: [
+                    {
+                        &quot;table&quot;: {
+                            &quot;table_name&quot;: &quot;e&quot;,
+                            &quot;access_type&quot;: &quot;ALL&quot;,
+                            &quot;loops&quot;: 1,
+                            &quot;r_loops&quot;: 1,
+                            &quot;rows&quot;: 9882,
+                            &quot;r_rows&quot;: 10000,
+                            &quot;cost&quot;: 1.7036816,
+                            &quot;r_table_time_ms&quot;: 2.195978849,
+                            &quot;r_other_time_ms&quot;: 1.110721692,
+                            &quot;r_engine_stats&quot;: {
+                                &quot;pages_accessed&quot;: 60
+                            },
+                            &quot;filtered&quot;: 100,
+                            &quot;r_filtered&quot;: 4.48,
+                            &quot;attached_condition&quot;: &quot;year(e.fecha_ingreso) = 2026 and month(e.fecha_ingreso) = 10&quot;
+                        }
+                    },
+                    {
+                        &quot;table&quot;: {
+                            &quot;table_name&quot;: &quot;m&quot;,
+                            &quot;access_type&quot;: &quot;eq_ref&quot;,
+                            &quot;possible_keys&quot;: [
+                                &quot;PRIMARY&quot;
+                            ],
+                            &quot;key&quot;: &quot;PRIMARY&quot;,
+                            &quot;key_length&quot;: &quot;4&quot;,
+                            &quot;used_key_parts&quot;: [
+                                &quot;id&quot;
+                            ],
+                            &quot;ref&quot;: [
+                                &quot;petumjvq_pa03.e.marca_id&quot;
+                            ],
+                            &quot;loops&quot;: 9882,
+                            &quot;r_loops&quot;: 448,
+                            &quot;r_table_loops&quot;: 429,
+                            &quot;rows&quot;: 1,
+                            &quot;r_rows&quot;: 1,
+                            &quot;cost&quot;: 8.83967528,
+                            &quot;r_table_time_ms&quot;: 0.350380561,
+                            &quot;r_other_time_ms&quot;: 0.377110353,
+                            &quot;r_engine_stats&quot;: {
+                                &quot;pages_accessed&quot;: 429
+                            },
+                            &quot;filtered&quot;: 100,
+                            &quot;r_filtered&quot;: 100
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}</pre>
+                    </details>
+                </div>
+                                <div class="col-lg-6">
+                    <h3 class="h6">Después</h3>
+                    <pre class="sql">SELECT m.nombre AS marca, COUNT(*) AS equipos, SUM(e.costo) AS total
+FROM equipos e
+INNER JOIN marcas m ON m.id = e.marca_id
+WHERE e.fecha_ingreso &gt;= &#039;2026-10-01&#039; AND e.fecha_ingreso &lt; &#039;2026-11-01&#039;
+GROUP BY m.nombre
+ORDER BY equipos DESC</pre>
+                    <div class="row text-center g-2 mb-2">
+                        <div class="col-3"><div class="small text-secondary">Costo</div><div class="metrica">10.543</div></div>
+                        <div class="col-3"><div class="small text-secondary">Tiempo</div><div class="metrica">3.87 ms</div></div>
+                        <div class="col-3"><div class="small text-secondary">Leídas</div><div class="metrica">10,903</div></div>
+                        <div class="col-3"><div class="small text-secondary">Devueltas</div><div class="metrica">12</div></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered plan mb-1">
+                            <thead class="table-light"><tr><th>table</th><th>type</th><th>key</th><th>rows</th><th>Extra</th></tr></thead>
+                            <tbody>
+                                                            <tr><td>e</td><td>ALL</td><td></td><td>9882</td><td>Using where; Using temporary; Using filesort</td></tr>
+                                                            <tr><td>m</td><td>eq_ref</td><td>PRIMARY</td><td>1</td><td></td></tr>
+                                                        </tbody>
+                        </table>
+                    </div>
+                    <details>
+                        <summary class="small">Ver ANALYZE FORMAT=JSON (tiempo dentro del motor: 0.059 ms)</summary>
+                        <pre class="sql mt-2">{
+    &quot;query_optimization&quot;: {
+        &quot;r_total_time_ms&quot;: 0.058661192
+    },
+    &quot;query_block&quot;: {
+        &quot;select_id&quot;: 1,
+        &quot;cost&quot;: 10.54335688,
+        &quot;r_loops&quot;: 1,
+        &quot;r_total_time_ms&quot;: 3.644807616,
+        &quot;filesort&quot;: {
+            &quot;sort_key&quot;: &quot;count(0) desc&quot;,
+            &quot;r_loops&quot;: 1,
+            &quot;r_total_time_ms&quot;: 0.008569349,
+            &quot;r_used_priority_queue&quot;: false,
+            &quot;r_output_rows&quot;: 12,
+            &quot;r_buffer_size&quot;: &quot;528&quot;,
+            &quot;r_sort_mode&quot;: &quot;sort_key,rowid&quot;,
+            &quot;temporary_table&quot;: {
+                &quot;nested_loop&quot;: [
+                    {
+                        &quot;table&quot;: {
+                            &quot;table_name&quot;: &quot;e&quot;,
+                            &quot;access_type&quot;: &quot;ALL&quot;,
+                            &quot;loops&quot;: 1,
+                            &quot;r_loops&quot;: 1,
+                            &quot;rows&quot;: 9882,
+                            &quot;r_rows&quot;: 10000,
+                            &quot;cost&quot;: 1.7036816,
+                            &quot;r_table_time_ms&quot;: 2.172963237,
+                            &quot;r_other_time_ms&quot;: 0.771689525,
+                            &quot;r_engine_stats&quot;: {
+                                &quot;pages_accessed&quot;: 60
+                            },
+                            &quot;filtered&quot;: 100,
+                            &quot;r_filtered&quot;: 4.48,
+                            &quot;attached_condition&quot;: &quot;e.fecha_ingreso &gt;= &#039;2026-10-01&#039; and e.fecha_ingreso &lt; &#039;2026-11-01&#039;&quot;
+                        }
+                    },
+                    {
+                        &quot;table&quot;: {
+                            &quot;table_name&quot;: &quot;m&quot;,
+                            &quot;access_type&quot;: &quot;eq_ref&quot;,
+                            &quot;possible_keys&quot;: [
+                                &quot;PRIMARY&quot;
+                            ],
+                            &quot;key&quot;: &quot;PRIMARY&quot;,
+                            &quot;key_length&quot;: &quot;4&quot;,
+                            &quot;used_key_parts&quot;: [
+                                &quot;id&quot;
+                            ],
+                            &quot;ref&quot;: [
+                                &quot;petumjvq_pa03.e.marca_id&quot;
+                            ],
+                            &quot;loops&quot;: 9882,
+                            &quot;r_loops&quot;: 448,
+                            &quot;r_table_loops&quot;: 429,
+                            &quot;rows&quot;: 1,
+                            &quot;r_rows&quot;: 1,
+                            &quot;cost&quot;: 8.83967528,
+                            &quot;r_table_time_ms&quot;: 0.319062961,
+                            &quot;r_other_time_ms&quot;: 0.356217308,
+                            &quot;r_engine_stats&quot;: {
+                                &quot;pages_accessed&quot;: 429
+                            },
+                            &quot;filtered&quot;: 100,
+                            &quot;r_filtered&quot;: 100
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}</pre>
+                    </details>
+                </div>
+                            </div>
+        </section>
+        
+        <section class="bg-white border rounded p-3 mb-4" id="escritura">
+            <h2 class="h5">El otro lado: costo de los índices al escribir</h2>
+            <p>Cada índice es una estructura más que el motor debe actualizar en cada INSERT, UPDATE o DELETE.
+               Aquí se copian todas las filas de <code>equipos</code> a dos tablas temporales: una solo con llave primaria
+               y otra con los mismos índices que la tabla real.</p>
+                            <a class="btn btn-outline-secondary" href="consultas.php?escritura=1#escritura">Medir costo de escritura</a>
+                    </section>
+
+        <section class="bg-white border rounded p-3 mb-4">
+            <h2 class="h5">Índices actuales</h2>
+            <table class="table table-sm plan mb-0">
+                <thead class="table-light"><tr><th>Tabla</th><th>Índice</th><th>Columnas</th><th>Único</th></tr></thead>
+                <tbody>
+                                    <tr><td>marcas</td><td>PRIMARY</td><td>id</td><td>sí</td></tr>
+                                    <tr><td>clientes</td><td>PRIMARY</td><td>id</td><td>sí</td></tr>
+                                    <tr><td>equipos</td><td>PRIMARY</td><td>id</td><td>sí</td></tr>
+                                </tbody>
+            </table>
+        </section>
+    </main>
+</body>
+</html>

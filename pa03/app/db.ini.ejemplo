@@ -1,0 +1,7 @@
+; Copia este archivo como db.ini FUERA de la carpeta pública
+; (en el hosting: ~/pa03_privado/db.ini) y completa tus datos.
+[db]
+host=localhost
+name=nombre_de_la_base
+user=usuario
+pass="contraseña"

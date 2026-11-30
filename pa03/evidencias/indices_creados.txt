@@ -1,0 +1,20 @@
++----------+--------------------------+----------------------+
+| tabla    | indice                   | columnas             |
++----------+--------------------------+----------------------+
+| clientes | PRIMARY                  | id                   |
+| clientes | uq_clientes_dni          | dni                  |
+| equipos  | idx_equipos_cliente      | cliente_id           |
+| equipos  | idx_equipos_estado_fecha | estado,fecha_ingreso |
+| equipos  | idx_equipos_fecha        | fecha_ingreso        |
+| equipos  | idx_equipos_marca        | marca_id             |
+| equipos  | idx_equipos_serie        | serie                |
+| equipos  | PRIMARY                  | id                   |
+| marcas   | PRIMARY                  | id                   |
+| marcas   | uq_marcas_nombre         | nombre               |
++----------+--------------------------+----------------------+
++--------------------+------------+-----------------------+
+| CONSTRAINT_NAME    | TABLE_NAME | REFERENCED_TABLE_NAME |
++--------------------+------------+-----------------------+
+| fk_equipos_cliente | equipos    | clientes              |
+| fk_equipos_marca   | equipos    | marcas                |
++--------------------+------------+-----------------------+

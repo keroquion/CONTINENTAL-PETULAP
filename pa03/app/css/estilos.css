@@ -1,0 +1,48 @@
+body {
+    background-color: #f4f5f7;
+}
+
+.table td,
+.table th {
+    font-size: 0.92rem;
+}
+
+.serie {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 0.85rem;
+}
+
+/* colores del estado de cada equipo */
+.estado {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+.estado-recibido    { background: #e7eef9; color: #1d4f91; }
+.estado-diagnostico { background: #fff3d6; color: #7a5600; }
+.estado-reparacion  { background: #fde4e1; color: #9b2c1f; }
+.estado-listo       { background: #dff3e4; color: #1e6b35; }
+.estado-entregado   { background: #ececec; color: #555; }
+
+/* página de consultas */
+pre.sql {
+    background: #1f2328;
+    color: #e6e6e6;
+    padding: 0.75rem 1rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    white-space: pre-wrap;
+}
+
+.plan td,
+.plan th {
+    font-size: 0.78rem;
+    font-family: Consolas, "Courier New", monospace;
+}
+
+.metrica {
+    font-size: 1.4rem;
+    font-weight: 600;
+}
