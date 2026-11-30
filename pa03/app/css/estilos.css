@@ -1,5 +1,100 @@
+/* Colores de Petulap (tomados del logo) */
+:root {
+    --azul: #357cff;
+    --azul-oscuro: #1d4fc4;
+    --fondo: #f3f6fb;
+}
+
 body {
-    background-color: #f4f5f7;
+    background-color: var(--fondo);
+}
+
+/* botones y enlaces con el azul de la marca */
+.btn-primary {
+    --bs-btn-bg: var(--azul);
+    --bs-btn-border-color: var(--azul);
+    --bs-btn-hover-bg: var(--azul-oscuro);
+    --bs-btn-hover-border-color: var(--azul-oscuro);
+    --bs-btn-active-bg: var(--azul-oscuro);
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--azul-oscuro);
+    --bs-btn-border-color: var(--azul);
+    --bs-btn-hover-bg: var(--azul);
+    --bs-btn-hover-border-color: var(--azul);
+}
+.navbar .nav-link.active {
+    color: var(--azul-oscuro);
+    font-weight: 600;
+}
+
+/* franja de arriba con la foto de las tiendas */
+.cabecera {
+    background: var(--azul-oscuro);
+    color: #fff;
+    padding: 2rem 0;
+}
+.cabecera h1 {
+    font-size: 2rem;
+    font-weight: 700;
+}
+.cabecera .etiqueta {
+    color: #c9dbff;
+    font-size: 0.9rem;
+}
+.cabecera figcaption {
+    color: #c9dbff;
+}
+.cabecera .btn-light {
+    color: var(--azul-oscuro);
+    font-weight: 600;
+}
+.foto-tiendas {
+    border: 3px solid rgba(255, 255, 255, 0.25);
+}
+
+/* tarjetas de resumen por estado */
+.tarjeta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    background: #fff;
+    border: 1px solid #dde3ee;
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+    text-align: left;
+}
+.tarjeta:hover,
+.tarjeta.activa {
+    border-color: var(--azul);
+    box-shadow: 0 0 0 2px rgba(53, 124, 255, 0.15);
+}
+.tarjeta svg {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: var(--azul);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.tarjeta .numero {
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #1b2433;
+}
+.tarjeta .texto {
+    font-size: 0.85rem;
+    color: #5b6472;
+}
+
+.pie {
+    background: #fff;
+    border-top: 1px solid #dde3ee;
+    padding: 1rem 0;
+    color: #5b6472;
 }
 
 .table td,

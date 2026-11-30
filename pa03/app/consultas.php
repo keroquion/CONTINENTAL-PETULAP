@@ -34,8 +34,8 @@ $consultas = [
     [
         'titulo'   => '1. Buscar un equipo por número de serie',
         'uso'      => 'Recepción escribe la serie para ubicar una laptop.',
-        'problema' => 'Sin índice en serie el motor revisa las 10 000 filas para encontrar una sola. Además SELECT * trae las 15 columnas de las tres tablas aunque la pantalla usa seis.',
-        'cambio'   => 'Índice idx_equipos_serie y solo las columnas que se muestran.',
+        'problema' => 'La serie no tenía índice, así que se revisaban las 10 000 filas para encontrar una. Además SELECT * traía columnas que no se usan.',
+        'cambio'   => 'Índice en la serie y solo las columnas que se muestran.',
         'params'   => ['SN060AFC8A'],
         'antes'    => "SELECT *
 FROM equipos e $IE
@@ -52,8 +52,8 @@ WHERE e.serie = ?",
     [
         'titulo'   => '2. Historial de un cliente por DNI',
         'uso'      => 'Cuando un cliente vuelve, se revisan sus equipos anteriores.',
-        'problema' => 'El DNI no tenía índice (recorre 3 000 clientes) y la columna de unión equipos.cliente_id tampoco, así que el JOIN vuelve a recorrer los 10 000 equipos.',
-        'cambio'   => 'Índice único uq_clientes_dni, índice idx_equipos_cliente (que también usa la llave foránea) y columnas concretas.',
+        'problema' => 'Ni el DNI ni la columna cliente_id tenían índice, así que se recorrían todos los equipos para encontrar los de un cliente.',
+        'cambio'   => 'Índice en el DNI, índice en cliente_id (el que usa la llave foránea) y solo las columnas necesarias.',
         'params'   => ['52306682'],
         'antes'    => "SELECT *
 FROM equipos e $IE
@@ -72,8 +72,8 @@ ORDER BY e.fecha_ingreso DESC",
     [
         'titulo'   => '3. Bandeja del taller: equipos en reparación',
         'uso'      => 'Los técnicos ven los 20 equipos más recientes de un estado.',
-        'problema' => 'Para devolver 20 filas el motor lee toda la tabla, separa las que están en reparación y las ordena en memoria (filesort).',
-        'cambio'   => 'Índice compuesto idx_equipos_estado_fecha (estado, fecha_ingreso): las filas ya salen filtradas y ordenadas, y el motor se detiene en la fila 20.',
+        'problema' => 'Para mostrar 20 equipos se leía toda la tabla y se ordenaba en memoria (filesort).',
+        'cambio'   => 'Índice en (estado, fecha_ingreso): los equipos ya salen filtrados y ordenados por fecha.',
         'params'   => ['reparacion'],
         'antes'    => "SELECT *
 FROM equipos e $IE
@@ -94,8 +94,8 @@ LIMIT 20",
     [
         'titulo'   => '4. Reporte de ingresos de octubre por marca',
         'uso'      => 'Gerencia revisa cuántos equipos entraron en el mes y cuánto se cobró.',
-        'problema' => 'YEAR() y MONTH() se aplican sobre la columna, así que el motor tiene que calcularlos fila por fila y no puede usar un índice de fecha aunque exista (esta consulta "antes" ni siquiera necesita IGNORE INDEX).',
-        'cambio'   => 'Se reescribe el WHERE como un rango sobre la columna sin funciones, que sí aprovecha idx_equipos_fecha.',
+        'problema' => 'Con YEAR() y MONTH() sobre la fecha no se puede usar el índice, aunque exista.',
+        'cambio'   => 'Se cambió por un rango de fechas, que sí usa el índice.',
         'params'   => [],
         'antes'    => "SELECT m.nombre AS marca, COUNT(*) AS equipos, SUM(e.costo) AS total
 FROM equipos e
@@ -232,11 +232,12 @@ function mejora($antes, $despues): string
     <title>Consultas - Petulap</title>
     <link rel="stylesheet" href="css/bootstrap.min.css">
     <link rel="stylesheet" href="css/estilos.css">
+    <link rel="icon" href="img/favicon.png">
 </head>
 <body>
-    <nav class="navbar navbar-expand navbar-dark bg-dark">
+    <nav class="navbar navbar-expand bg-white border-bottom">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="index.html">Petulap</a>
+            <a class="navbar-brand" href="index.html"><img src="img/logo-petulap.png" alt="PetuLap" height="34"></a>
             <ul class="navbar-nav ms-auto">
                 <li class="nav-item"><a class="nav-link" href="index.html">Equipos</a></li>
                 <li class="nav-item"><a class="nav-link active" aria-current="page" href="consultas.php">Consultas</a></li>
@@ -247,10 +248,10 @@ function mejora($antes, $despues): string
     <main class="container py-4">
         <h1 class="h3">Análisis de consultas: antes y después</h1>
         <p class="text-secondary">
-            Cada vez que se abre esta página se ejecutan de nuevo las consultas en la base real
-            (<?= h($version) ?>, <?= num($conteo['e'], 0) ?> equipos, <?= num($conteo['c'], 0) ?> clientes,
-            <?= num($conteo['m'], 0) ?> marcas). El tiempo es la mediana de 15 ejecuciones medida desde PHP;
-            "filas leídas" sale de los contadores <code>Handler_read_*</code> del motor.
+            Esta página ejecuta las cuatro consultas principales de la aplicación cada vez que se abre,
+            en la base real (<?= num($conteo['e'], 0) ?> equipos, <?= num($conteo['c'], 0) ?> clientes y
+            <?= num($conteo['m'], 0) ?> marcas). "Antes" es la consulta como la hice al inicio y "Después" es la versión optimizada.
+            El tiempo puede variar un poco en cada recarga.
             <?php if (!$optimizado): ?>
                 <br><strong class="text-danger">Todavía no se han creado los índices: ambas columnas muestran el estado inicial.</strong>
             <?php endif; ?>
@@ -327,10 +328,9 @@ function mejora($antes, $despues): string
         <?php endforeach; ?>
 
         <section class="bg-white border rounded p-3 mb-4" id="escritura">
-            <h2 class="h5">El otro lado: costo de los índices al escribir</h2>
-            <p>Cada índice es una estructura más que el motor debe actualizar en cada INSERT, UPDATE o DELETE.
-               Aquí se copian todas las filas de <code>equipos</code> a dos tablas temporales: una solo con llave primaria
-               y otra con los mismos índices que la tabla real.</p>
+            <h2 class="h5">Costo de los índices al guardar datos</h2>
+            <p>Los índices también se actualizan cada vez que se guarda, cambia o borra un equipo.
+               Esta prueba copia los equipos a una tabla sin índices y a otra con índices para comparar el tiempo.</p>
             <?php if ($escritura): ?>
                 <table class="table table-sm w-auto">
                     <tr><th>Tabla temporal</th><th class="text-end">Tiempo para insertar <?= num($escritura['filas'], 0) ?> filas</th></tr>

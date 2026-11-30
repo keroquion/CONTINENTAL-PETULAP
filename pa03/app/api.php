@@ -48,6 +48,11 @@ try {
         case 'marcas':
             responder($db->query('SELECT id, nombre FROM marcas ORDER BY nombre')->fetchAll());
 
+        case 'resumen':
+            // cuántos equipos hay en cada estado (usa idx_equipos_estado_fecha)
+            $filas = $db->query('SELECT estado, COUNT(*) AS total FROM equipos GROUP BY estado')->fetchAll();
+            responder(array_column($filas, 'total', 'estado'));
+
         case 'cliente':
             $st = $db->prepare('SELECT id, dni, nombres, telefono FROM clientes WHERE dni = ?');
             $st->execute([$_GET['dni'] ?? '']);

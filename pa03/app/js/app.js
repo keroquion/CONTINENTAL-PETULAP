@@ -39,7 +39,22 @@ function avisar(texto, tipo = 'success') {
     avisar.timer = setTimeout(() => aviso.classList.add('d-none'), 4000);
 }
 
+// números de las tarjetas de arriba
+async function cargarResumen() {
+    try {
+        const totales = await api('resumen');
+        document.querySelectorAll('.tarjeta').forEach((t) => {
+            const estado = t.dataset.estado;
+            $('n-' + estado).textContent = Number(totales[estado] || 0).toLocaleString('es-PE');
+            t.classList.toggle('activa', $('filtroEstado').value === estado);
+        });
+    } catch (error) {
+        // si falla el resumen, la tabla sigue funcionando
+    }
+}
+
 async function cargarTabla() {
+    cargarResumen();
     const tabla = $('tabla');
     try {
         const datos = await api('listar', {
@@ -176,6 +191,16 @@ $('filtros').addEventListener('submit', (e) => {
     cargarTabla();
 });
 $('filtroEstado').addEventListener('change', () => {
+    paginaActual = 1;
+    cargarTabla();
+});
+// al tocar una tarjeta se filtra por ese estado (otra vez para quitar el filtro)
+$('tarjetas').addEventListener('click', (e) => {
+    const tarjeta = e.target.closest('.tarjeta');
+    if (!tarjeta) return;
+    const estado = tarjeta.dataset.estado;
+    $('filtroEstado').value = $('filtroEstado').value === estado ? '' : estado;
+    $('buscar').value = '';
     paginaActual = 1;
     cargarTabla();
 });
