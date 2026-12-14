@@ -46,7 +46,6 @@ class ComedorTest extends TestCase
         return $x + ['comedor_id' => $this->a->id, 'dni' => '12345678', 'nombres' => 'Ana', 'apellidos' => 'Quispe', 'fecha_nacimiento' => '1980-05-02', 'condicion' => 'general', 'consentimiento' => '1', 'activo' => '1'];
     }
 
-    // ---------- Ingreso ----------
     public function test_sin_ingresar_no_se_ve_nada(): void
     {
         foreach (['/', '/beneficiarios', '/insumos', '/atenciones', '/reportes', '/usuarios', '/comedores'] as $u) {
@@ -82,7 +81,6 @@ class ComedorTest extends TestCase
         $this->assertStringStartsWith('$2y$', $this->enc->fresh()->password);
     }
 
-    // ---------- Permisos ----------
     public function test_encargada_no_administra(): void
     {
         $this->actingAs($this->enc);
@@ -108,7 +106,6 @@ class ComedorTest extends TestCase
         $this->assertDatabaseCount('atenciones', 0);
     }
 
-    // ---------- CRUD ----------
     public function test_crud_de_beneficiarios(): void
     {
         $this->actingAs($this->enc);
@@ -150,7 +147,6 @@ class ComedorTest extends TestCase
         $this->put("/usuarios/{$this->admin->id}", ['name' => 'Adm', 'email' => 'adm@x.test', 'rol' => 'encargada', 'comedor_id' => $this->b->id, 'activo' => '1'])->assertSessionHasErrors('rol');
     }
 
-    // ---------- Reglas del negocio ----------
     public function test_una_racion_por_persona_y_dia(): void
     {
         $this->persona('33333333');
@@ -213,7 +209,6 @@ class ComedorTest extends TestCase
         $this->assertStringNotContainsString('P66666666', $csv);
     }
 
-    // ---------- Seguridad ----------
     public function test_el_texto_con_codigo_se_muestra_como_texto(): void
     {
         $this->actingAs($this->enc)->post('/beneficiarios', $this->datos(['nombres' => '<script>alert(1)</script>']));

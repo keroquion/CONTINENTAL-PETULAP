@@ -1,5 +1,4 @@
--- Comedor Huancayo: crea las tablas y carga datos de DEMOSTRACIÓN (personas y cifras inventadas).
--- Docker lo ejecuta solo la primera vez. También sirve para importarlo en phpMyAdmin.
+-- Tablas y datos inventados para la demostración
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;

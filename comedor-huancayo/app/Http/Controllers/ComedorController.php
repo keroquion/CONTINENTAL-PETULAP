@@ -47,7 +47,6 @@ class ComedorController extends Controller
         return redirect()->route('comedores.index')->with('ok', 'Cambios guardados.');
     }
 
-    /** Con historia se desactiva; sin historia se elimina. */
     public function destroy(Comedor $comedor): RedirectResponse
     {
         if ($comedor->beneficiarios()->exists() || $comedor->insumos()->exists() || $comedor->usuarios()->exists()) {

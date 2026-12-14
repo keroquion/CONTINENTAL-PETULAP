@@ -73,7 +73,6 @@ class InsumoController extends Controller
         return redirect()->route('insumos.index')->with('ok', 'Insumo eliminado.');
     }
 
-    /** Registra una entrada o salida y actualiza el stock en la misma transacción. */
     public function mover(Request $r, Insumo $insumo): RedirectResponse
     {
         $this->autorizarComedor($insumo->comedor_id);
@@ -106,7 +105,6 @@ class InsumoController extends Controller
         $datos = $r->validate([
             'comedor_id' => [$insumo ? 'exclude' : 'required', Rule::exists('comedores', 'id')],
             'nombre' => ['required', 'string', 'max:80', Rule::unique('insumos')->where('comedor_id', $comedor)->ignore($insumo)],
-            // La unidad no se cambia cuando ya hay movimientos: 10 kg no son 10 L
             'unidad' => [$insumo?->movimientos()->exists() ? 'exclude' : 'required', Rule::in(array_keys(Insumo::UNIDADES))],
             'stock_minimo' => 'required|decimal:0,2|min:0|max:99999',
         ]);

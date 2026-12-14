@@ -33,7 +33,6 @@ services:
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
     volumes:
       - datos:/var/lib/mysql
-      # Se ejecuta solo la primera vez: crea las tablas y los datos de demostración
       - ./database/sql/comedor.sql:/docker-entrypoint-initdb.d/comedor.sql:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]

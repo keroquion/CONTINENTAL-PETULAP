@@ -44,7 +44,6 @@ class UsuarioController extends Controller
         return redirect()->route('usuarios.index')->with('ok', 'Cambios guardados.');
     }
 
-    /** Las cuentas se desactivan: sus registros deben seguir mostrando quién los hizo. */
     public function destroy(Request $r, User $usuario): RedirectResponse
     {
         abort_if($usuario->is($r->user()), 422, 'No puedes desactivar tu propia cuenta.');

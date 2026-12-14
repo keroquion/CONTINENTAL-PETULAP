@@ -32,7 +32,6 @@ class ReporteController extends Controller
         ]);
     }
 
-    /** Archivo CSV para Excel, solo con totales: no lleva nombres ni DNI. */
     public function descargar(Request $r): StreamedResponse
     {
         [$mes, $ini, $fin] = $this->mes($r);
@@ -40,10 +39,9 @@ class ReporteController extends Controller
 
         return response()->streamDownload(function () use ($filas) {
             $f = fopen('php://output', 'w');
-            fwrite($f, "\xEF\xBB\xBF");  // para que Excel lea bien las tildes
+            fwrite($f, "\xEF\xBB\xBF");
             fputcsv($f, ['Comedor', 'Distrito', 'Raciones', 'Personas atendidas', 'Días de atención', 'Promedio por día'], ';', '"', '');
             foreach ($filas as $x) {
-                // Un texto que empieza con = + - @ podría ejecutarse como fórmula en Excel
                 $txt = fn ($t) => preg_match('/^[=+\-@]/', $t) ? "'".$t : $t;
                 fputcsv($f, [$txt($x->nombre), $txt($x->distrito), $x->raciones, $x->personas, $x->dias, number_format($x->raciones / $x->dias, 1)], ';', '"', '');
             }

@@ -7,7 +7,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Si desactivan la cuenta, la sesión abierta deja de servir en la siguiente página. */
 class CuentaActiva
 {
     public function handle(Request $request, Closure $next): Response

@@ -18,11 +18,10 @@ class IngresoController extends Controller
     {
         $datos = $r->validate(['email' => 'required|email', 'password' => 'required|string']);
 
-        // El mismo mensaje para correo, clave o cuenta desactivada: no da pistas a un atacante
         if (! Auth::attempt($datos + ['activo' => true])) {
             return back()->withErrors(['email' => 'El correo o la contraseña no son correctos.'])->onlyInput('email');
         }
-        $r->session()->regenerate();  // evita la fijación de sesión
+        $r->session()->regenerate();
 
         return redirect()->intended(route('panel'));
     }

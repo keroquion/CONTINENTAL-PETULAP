@@ -55,7 +55,6 @@ class BeneficiarioController extends Controller
         return redirect()->route('beneficiarios.index')->with('ok', 'Cambios guardados.');
     }
 
-    /** Con raciones registradas se desactiva; sin ellas se elimina. */
     public function destroy(Beneficiario $beneficiario): RedirectResponse
     {
         $this->autorizarComedor($beneficiario->comedor_id);

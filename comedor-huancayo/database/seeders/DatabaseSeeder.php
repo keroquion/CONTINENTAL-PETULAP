@@ -10,18 +10,12 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
-/**
- * DATOS DE DEMOSTRACIÓN. Personas, DNI, comedores y cantidades son inventados:
- * no corresponden a nadie ni son una estadística de Huancayo.
- * Cuentas de prueba (cambiar las claves antes de usar el sistema de verdad):
- *   admin@comedor.test       Demo2026admin
- *   encargada@comedor.test   Demo2026cocina
- */
+// Datos inventados para la demostración. Cambiar las claves antes de usarlo de verdad.
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        mt_srand(2026);  // siempre genera los mismos datos
+        mt_srand(2026);
         $comedores = collect([
             ['Comedor Demo El Tambo', 'El Tambo', 'Jr. Demostración 101', 60],
             ['Comedor Demo Chilca', 'Chilca', 'Av. Demostración 202', 50],
@@ -60,7 +54,6 @@ class DatabaseSeeder extends Seeder
             Atencion::insert($filas);
         }
 
-        // nombre, unidad, mínimo, entra, sale
         $insumos = [['Arroz', 'kg', 40, 150, 92], ['Lenteja', 'kg', 15, 40, 31], ['Aceite vegetal', 'L', 10, 30, 14.5], ['Papa', 'kg', 60, 220, 135], ['Conserva de pescado', 'unidad', 30, 96, 58], ['Avena', 'kg', 8, 25, 20.5]];
         foreach ($comedores as $k => $c) {
             foreach ($insumos as $j => [$nom, $uni, $min, $entra, $sale]) {

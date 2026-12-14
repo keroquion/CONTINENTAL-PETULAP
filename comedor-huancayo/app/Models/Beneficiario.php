@@ -31,7 +31,6 @@ class Beneficiario extends Model
         return "{$this->apellidos}, {$this->nombres}";
     }
 
-    /** En las listas solo se muestran los 3 últimos números del DNI. */
     public function getDniOcultoAttribute(): string
     {
         return '•••••'.substr($this->dni, -3);

@@ -28,7 +28,6 @@ class AtencionController extends Controller
         ]);
     }
 
-    /** Registra la ración de hoy con el DNI de la persona. */
     public function store(Request $r): RedirectResponse
     {
         $dni = $r->validate(['dni' => 'required|digits:8'])['dni'];
@@ -59,7 +58,6 @@ class AtencionController extends Controller
         return redirect()->route('atenciones.index')->with('ok', "Ración registrada: {$persona->nombre_completo}.");
     }
 
-    /** Solo se corrige lo de hoy; los días pasados quedan cerrados, salvo para administración. */
     public function destroy(Request $r, Atencion $atencion): RedirectResponse
     {
         $this->autorizarComedor($atencion->comedor_id);

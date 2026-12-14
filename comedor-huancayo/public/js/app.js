@@ -1,4 +1,3 @@
-// Menú: se muestra en línea solo si todos los enlaces entran en la fila
 const cabecera = document.querySelector('.cabecera');
 if (cabecera) {
     const fila = cabecera.querySelector('.cabecera-fila');
@@ -24,7 +23,6 @@ if (cabecera) {
     medir();
 }
 
-// Confirmación antes de anular, dar de baja o eliminar (sin JavaScript el formulario se envía igual)
 const dialogo = document.getElementById('confirmar');
 let pendiente = null;
 document.addEventListener('submit', (e) => {
@@ -44,7 +42,6 @@ dialogo?.addEventListener('close', () => {
     pendiente = null;
 });
 
-// El lector de pantalla recibe el error al mismo tiempo que se ve (:user-invalid)
 const sincronizar = (c) => {
     const id = c.dataset.error;
     if (!id) return;
@@ -53,8 +50,6 @@ const sincronizar = (c) => {
     if (malo) { ids.add(id); c.setAttribute('aria-invalid', 'true'); } else { ids.delete(id); c.removeAttribute('aria-invalid'); }
     if (ids.size) c.setAttribute('aria-describedby', [...ids].join(' ')); else c.removeAttribute('aria-describedby');
 };
-// El error que mandó el servidor se quita al escribir, no al salir del campo: si la página
-// se moviera justo al hacer clic en otro botón, ese clic se perdería.
 document.addEventListener('input', (e) => document.getElementById(e.target.dataset?.error)?.classList.remove('error-visible'));
 for (const tipo of ['change', 'focusout']) document.addEventListener(tipo, (e) => e.target.dataset?.error && e.target.value && sincronizar(e.target));
 document.addEventListener('invalid', (e) => requestAnimationFrame(() => sincronizar(e.target)), true);

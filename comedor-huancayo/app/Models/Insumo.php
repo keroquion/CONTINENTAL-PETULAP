@@ -11,7 +11,6 @@ class Insumo extends Model
 
     const UNIDADES = ['kg' => 'Kilogramos (kg)', 'L' => 'Litros (L)', 'unidad' => 'Unidades'];
 
-    // «stock» no se puede escribir desde un formulario: solo cambia con un movimiento
     protected $fillable = ['comedor_id', 'nombre', 'unidad', 'stock_minimo'];
 
     protected $casts = ['stock' => 'decimal:2', 'stock_minimo' => 'decimal:2'];
