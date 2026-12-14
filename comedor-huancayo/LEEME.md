@@ -7,15 +7,7 @@ Hecha con **Laravel 13** (PHP 8.3), **MariaDB 11.4** y HTML, CSS y JavaScript pr
 
 Versión publicada, con datos inventados: https://petulap.store/tareas/comedor/
 
-## Encender con Docker
-
-1. Copia `.env.example` con el nombre `.env` y escribe una clave en `DB_PASSWORD`.
-2. Ejecuta `docker compose up --build`.
-3. Abre <http://localhost:8080>.
-
-La base de datos se crea sola con `database/sql/comedor.sql`. Para empezar de cero: `docker compose down -v`.
-
-## Encender sin Docker
+## Encender en una computadora
 
 Necesitas PHP 8.3, Composer y MariaDB con una base vacía llamada `comedor`.
 
